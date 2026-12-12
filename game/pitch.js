@@ -161,7 +161,7 @@
   }
   function stands(scene,tiers) {
     const image=new Image(),map=new THREE.Texture(image);
-    map.colorSpace=THREE.SRGBColorSpace;
+    map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
     image.onload=()=>{map.needsUpdate=true;};
     image.src=WC.standAtlas;
     const vertices=[],indices=[],uv=[],colors=[],rng=random(527);
@@ -403,7 +403,7 @@
         const celebrating=mode==='goal'&&q.team===star.team&&(q===star||Math.hypot(q.x-star.x,q.z-star.z)<3.6);
         const camera=this.camera.position;
         const distant=!(mode==='deadBall'&&(q===p||q.keeper||q.wall))&&!(mode==='goal'&&q===star)&&(mode==='broadcast'||Math.hypot(q.x-camera.x,q.z-camera.z)>14);
-        this.models[q.id].update({...q,time:this.time,speed:Math.hypot(q.vx,q.vz),heading:Math.PI/2-q.heading,selected:q.id===state.controlled&&!cinematic,firstPerson:mode==='first',celebrate:celebrating,ready:mode==='deadBall'&&state.restart?.taker===q.id,distant});
+        this.models[q.id].update({...q,time:this.time,speed:Math.hypot(q.vx,q.vz),heading:Math.PI/2-q.heading,selected:q.id===state.controlled&&!cinematic,firstPerson:mode==='first',celebrate:celebrating,celebrationTime:opts.stageTime,ready:mode==='deadBall'&&state.restart?.taker===q.id,distant});
         this.stamp.position.set(q.x+.14,q.active?.021:-5,q.z+.1);this.stamp.scale.set(1,1,1);this.stamp.updateMatrix();this.shadow.setMatrixAt(q.id,this.stamp.matrix);}
       this.stamp.position.set(b.x,.024,b.z);this.stamp.scale.setScalar(.31);this.stamp.updateMatrix();this.shadow.setMatrixAt(22,this.stamp.matrix);this.shadow.instanceMatrix.needsUpdate=true;
       if(!this.official){this.official=new WC.PlayerModel({name:'Referee',number:0,kitColor:'#dbe83d',trimColor:'#202726',shortsColor:'#202726',seed:227});this.scene.add(this.official.root);this.refX=-8;this.refZ=6;}
@@ -423,7 +423,7 @@
         const range=Math.hypot(52.5*d-spot.x,spot.z);
         const forward=(52.5*d-spot.x)/range,across=-spot.z/range;
         const height=penalty?2.04:2.96,back=penalty?6.8:8.4;
-        const off=penalty?1.64:1.72;
+        const off=penalty?1.34:1.52;
         eye.set(spot.x-forward*back-across*off,height,spot.z-across*back+forward*off);
         aim.set(52.5*d,penalty?.14:-.86,0);
         fov=penalty?32:34;

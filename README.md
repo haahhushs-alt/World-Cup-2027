@@ -1,16 +1,29 @@
 # World Cup 2027
 
-iPad 横屏离线足球游戏 · 0.4.0
+iPad 横屏离线足球游戏 · 0.5.0
 
 ## 下载
 
-- [直接下载 v0.4.0 IPA](https://github.com/haahhushs-alt/World-Cup-2027/raw/refs/heads/main/downloads/WorldCup2027-v0.4.0.ipa)
+- [直接下载 v0.5.0 IPA](https://github.com/haahhushs-alt/World-Cup-2027/raw/refs/heads/main/downloads/WorldCup2027-v0.5.0.ipa)
 - [下载同版 ZIP 压缩包](https://github.com/haahhushs-alt/World-Cup-2027/raw/refs/heads/main/downloads/WorldCup2027-download.zip)
 
 请使用 Safari 打开下载链接。IPA 未签名，需要通过自己的签名方式安装到 iPad。
 
 
 若 GitHub App 显示「PK」和乱码，请用 Safari 下载 ZIP，在「文件」中轻点 ZIP 解压，再将 IPA 导入签名工具。
+
+## v0.5.0 更新
+
+- 在「设置」或比赛暂停页选择「标准」「大」「特大」。默认使用大按键，摇杆同步缩放。设置页可以直接试按和滑动，松手后显示动作名称。
+- 主菜单增加球队徽章和不同的训练插画。比赛界面扩大比分和暂停区，进攻与防守使用不同图标，球员姓名下方显示体力。
+- 球员肘膝改用连续网格，调整肩颈和四肢比例，更新球衣纹理、褶皱、手部和庆祝姿势。
+- 打开「球员卡」并选中球员，在右侧左右拖动即可旋转比赛模型。点「近景」可查看面部和球衣。自定义卡面只改变照片，3D 形象独立生成。
+
+![默认触控布局](previews/match.jpg)
+
+![按键尺寸和滑动操作试用](previews/settings.jpg)
+
+![球员档案与三维查看](previews/profile.jpg)
 
 ## v0.4.0 更新
 
@@ -72,8 +85,9 @@ iPad 横屏离线足球游戏 · 0.4.0
 - macOS 安装 Xcode 后运行 `sh ios/scripts/package.sh`，或手动运行 Actions 工作流。
 - `node tools/check-match.cjs` 验证 63 种传接球组合、预输入方向、截球和点球回放。
 - `node tools/check-full-match.cjs` 用固定随机种子跑完四档难度，核对中场、终场与进球统计。
+- 安装 Playwright 和 Chromium 后执行 `node tools/check-touch.cjs`，验证尺寸保存、手势预览和 12 组布局。
 - `tools/create-audio.py` 生成音频，依赖 Python、NumPy、SciPy 和 ffmpeg。
 
-v0.4.0 沿用 v0.3.0 的未签名原生宿主，更新游戏资源与版本信息。解包后在断网 Chromium 环境验证了定位球、回放和模拟手柄输入。已验证模拟全场比赛、进球回放、滑动手势、改键、音频解码、音量保存以及静音。IPA 的 arm64 架构、版本号、未签名状态与资源完整性已核对。
+v0.5.0 沿用 v0.4.0 的未签名原生宿主，更新游戏资源与版本信息。解包后在断网 Chromium 环境验证了定位球、回放和模拟手柄输入。已验证模拟全场比赛、进球回放、滑动手势、改键、音频解码、音量保存以及静音。IPA 的 arm64 架构、版本号、未签名状态与资源完整性已核对。
 
 当前为独立足球游戏原型，人物与动作质量仍有提升空间。iPadOS 26.0.1 与黑武士3 Pro 的实际安装和连接尚待真机测试，规则覆盖主要判罚。

@@ -83,6 +83,61 @@
     }
     (best||active).focus();
   }
+  const glyphs={
+    shoot:'<circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="2.2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/>',
+    tackle:'<path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 12l3 3 5-6"/>',
+    pass:'<circle cx="5" cy="15" r="3"/><path d="M11 14L22 7m-7-1 7 1-2 7"/>',
+    switch:'<path d="M2 8h19l-5-5m6 13H3l5 5"/>',
+    through:'<path d="M2 19q2-9 9-11" stroke-dasharray="2 3"/><path d="M14 7q4 0 8 3l-3-6m3 6-7 2"/><circle cx="4" cy="19" r="2"/>',
+    press:'<circle cx="9" cy="7" r="3.5"/><path d="M2 20v-2a7 6 0 0 1 14 0v2m0-16q6 3 0 6m3 4q3 1 3 6"/>',
+    sprint:'<path d="M3 5l7 7-7 7M13 5l7 7-7 7" stroke-width="3.2"/>',
+    skill:'<path d="M4 18c18 1 18-12 10-12s-5 14 7 14M4 14l-3 4 4 4M4 2v6M1 5h6"/>',
+    jockey:'<circle cx="12" cy="12" r="3"/><path d="M7 4H3v5m14-5h4v5M7 20H3v-5m14 5h4v-5"/>'
+  };
+  const icon=key=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+glyphs[key]+'</svg>';
+  const defense={shoot:'tackle',pass:'switch',through:'press',skill:'jockey'};
+  const actionButton=type=>'<button type="button" data-touch="'+type+'" class="wc-act wc-act-'+type+'"><small>'+icon(type)+(defense[type]?icon(defense[type]):'')+'</small><b>'+({sprint:'冲刺',pass:'传球',switch:'切人'}[type]||names[type])+'</b></button>';
+  function swipe(x,y,width){
+    if(Math.hypot(x,y)<=clamp(width*.235,14,25))return '';
+    return Math.abs(x)>Math.abs(y)?(x>0?'right':'left'):(y>0?'down':'up');
+  }
+  // The practice panel uses the match buttons and thresholds, with no simulation side effects.
+  WC.installDemo=panel=>{
+    const spot=panel.querySelector('.wc-action-set'),label=panel.querySelector('output');
+    spot.innerHTML=['shoot','pass','through','sprint','skill'].map(actionButton).join('');
+    const active=new Map();
+    const move=e=>{
+      const f=active.get(e.pointerId);if(!f)return;
+      const dir=swipe(e.clientX-f.x,e.clientY-f.y,f.width);
+      const special=gestures[f.key]?.[dir];
+      f.el.dataset.swipe=special?dir:'';
+      label.textContent=special?arrows[dir]+'  '+names[special]:dir&&gestures[f.key]?'该方向未绑定':names[f.key];
+    };
+    spot.onpointerdown=e=>{
+      const el=e.target.closest('[data-touch]');if(!el)return;
+      e.preventDefault();el.setPointerCapture(e.pointerId);
+      active.set(e.pointerId,{el,key:el.dataset.touch,x:e.clientX,y:e.clientY,width:el.offsetWidth});
+      el.classList.add('wc-pressed');move(e);
+    };
+    spot.onpointermove=move;
+    spot.onpointerup=spot.onpointercancel=spot.onlostpointercapture=e=>{
+      const f=active.get(e.pointerId);if(!f)return;
+      if(e.type==='pointerup')move(e);
+      f.el.classList.remove('wc-pressed');delete f.el.dataset.swipe;active.delete(e.pointerId);
+    };
+    spot.onclick=e=>{
+      const k=e.target.closest('[data-touch]')?.dataset.touch;
+      if(k&&!e.detail)label.textContent=names[k];
+    };
+  };
+  const touchKey='wc2027.touchSize';
+  WC.touchSize='large';
+  WC.setTouchSize=size=>{
+    if(!['regular','large','xl'].includes(size))return;
+    WC.touchSize=document.documentElement.dataset.touchSize=size;
+    try{localStorage.setItem(touchKey,size);}catch{}
+  };
+  try{WC.setTouchSize(localStorage.getItem(touchKey));}catch{}
   class Controls {
     constructor(callbacks={}) {
       this.cb=callbacks; this.visible=false; this.method='touch'; this.settings=readSettings();
@@ -100,10 +155,10 @@
         </div>
         <div class="wc-beat" role="status"><small></small><strong></strong><span></span></div>
         <button type="button" class="wc-skip" data-cmd="skip" hidden>跳过 ›</button>
-        <div class="wc-player-tag"><b></b><span></span></div>
+        <div class="wc-player-tag"><b></b><i aria-label="体力"></i><span></span></div>
         <div class="wc-stick-area" aria-hidden="true"></div><div class="wc-stick"><i></i><b></b></div>
         <div class="wc-action-set">
-          ${['shoot','pass','through','sprint','skill','switch'].map(type=>'<button type="button" data-touch="'+type+'" class="wc-act wc-act-'+type+'"><small></small><b>'+({sprint:'冲刺',pass:'传球',switch:'切人'}[type]||names[type])+'</b></button>').join('')}
+          ${['shoot','pass','through','sprint','skill','switch'].map(actionButton).join('')}
         </div>
         <div class="wc-swipe-preview"></div><div class="wc-pad-help"></div><div class="wc-toast"></div>`;
       document.body.append(this.root);
@@ -136,7 +191,6 @@
         const el=e.target.closest('[data-touch],.wc-stick,.wc-stick-area');
         if(!el)return;
         const button=el.dataset.touch || 'stick';
-        const defense={shoot:'tackle',pass:'switch',through:'press',skill:'jockey'};
         const action=this.profile()==='defend'?(defense[button]||button):button;
         if(action==='stick' && [...this.fingers.values()].some(f=>f.action==='stick'))return;
         e.preventDefault(); el.setPointerCapture?.(e.pointerId);
@@ -159,8 +213,9 @@
         e.preventDefault();
         if(f.action==='stick') {this.moveStick(e,zone);return;}
         const x=e.clientX-f.x,y=e.clientY-f.y;
-        f.dir=Math.hypot(x,y)>clamp(f.radius*.28,14,28) ? (Math.abs(x)>Math.abs(y)?(x>0?'right':'left'):(y>0?'down':'up')):'';
+        f.dir=swipe(x,y,f.radius);
         const move=gestures[f.action]?.[f.dir];
+        f.el.dataset.swipe=move?f.dir:'';
         tip.textContent=move ? arrows[f.dir]+'  '+names[move] : '';
         tip.classList.toggle('wc-on',!!move);
       });
@@ -168,9 +223,9 @@
         const f=this.fingers.get(e.pointerId);if(!f)return;
         if(!cancelled && f.action!=='stick') {
           const dx=e.clientX-f.x,dy=e.clientY-f.y;
-          f.dir=Math.hypot(dx,dy)>clamp(f.radius*.28,14,28)?(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')):'';
+          f.dir=swipe(dx,dy,f.radius);
         }
-        this.fingers.delete(e.pointerId);
+        this.fingers.delete(e.pointerId);delete f.el.dataset.swipe;
         if(![...this.fingers.values()].some(v=>v.el===f.el))f.el.classList.remove('wc-pressed');
         tip.classList.remove('wc-on');
         if(f.action==='stick'){this.resetStick();return;}
@@ -190,7 +245,7 @@
       pointer('lostpointercapture',e=>release(e,true));
     }
     moveStick(e,el) {
-      const r=el.getBoundingClientRect(),radius=r.width*.39;
+      const r=el.getBoundingClientRect(),radius=Math.min(60,r.width*.33);
       let x=(e.clientX-r.x-r.width/2)/radius,y=(e.clientY-r.y-r.height/2)/radius;
       const n=Math.max(1,Math.hypot(x,y));this.stick={x:x/n,y:y/n};
       el.style.setProperty('--sx',this.stick.x*radius+'px');el.style.setProperty('--sy',this.stick.y*radius+'px');
@@ -201,7 +256,7 @@
       for(const prop of ['left','top','bottom'])style.removeProperty(prop);
     }
     resetTouches(){
-      this.fingers.forEach(f=>f.el.classList.remove('wc-pressed'));this.fingers.clear();
+      this.fingers.forEach(f=>{f.el.classList.remove('wc-pressed');delete f.el.dataset.swipe;});this.fingers.clear();
       this.resetStick();this.refs['swipe-preview'].classList.remove('wc-on');
     }
     clearInput(){this.resetTouches();this.keys.clear();this.heldSprint=false;this.heldPress=false;this.heldJockey=false;this.padShot=null;}
@@ -367,12 +422,15 @@
       set(this.$('[data-cmd="tactic"]'),tactics[sim.tactic]||'平衡');
       set(this.$('[data-cmd="camera"]'),info.camera==='first'?'第一人称':'转播');
       const p=sim.players[sim.controlled],tag=r['player-tag'];
-      if(p){set(tag.firstElementChild,String(p.number||''));set(tag.lastElementChild,p.name||'');}
-      set(this.$('[data-touch="sprint"] b'),this.playerOwnsBall()?'冲刺':'冲刺 / 断球');
+      if(p){set(tag.firstElementChild,String(p.number||''));set(tag.lastElementChild,p.name||'');
+        tag.style.setProperty('--energy',Math.round((p.stamina??1)*100)+'%');
+        tag.dataset.tired=String(p.stamina<.65);}
+      set(this.$('[data-touch="sprint"] b'),this.profile()==='defend'?'冲刺断球':'冲刺');
       const defending=this.profile()==='defend';
       set(this.$('[data-touch="through"] b'),defending?'协防':'直塞');
       set(this.$('[data-touch="skill"] b'),defending?'跟防':'花式');
       this.root.dataset.defending=String(defending);
+      this.root.dataset.tactic=sim.tactic;
       this.root.dataset.restart=sim.restart?.type||'';
       this.root.dataset.owned=String(this.playerOwnsBall());
       set(this.$('[data-touch="shoot"] b'),defending?'抢断':'射门');
