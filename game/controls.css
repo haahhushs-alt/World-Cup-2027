@@ -30,3 +30,14 @@
 .wc-stick-area{position:absolute;left:0;bottom:0;width:45%;height:52%;pointer-events:auto;touch-action:none}
 .wc-overlay[data-cinematic=on] .wc-stick-area{display:none}
 .wc-stick-area.wc-pressed{background:transparent!important}
+
+.wc-broadcast[data-set-piece=true] :is(.wc-radar,.wc-fixture){display:none}
+.wc-reticle{position:absolute;transform:translate(-50%,-50%);width:clamp(21px,2.2vw,34px);aspect-ratio:1;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px #0a1a2a90,inset 0 0 0 1px #0a1a2a90,0 0 12px #0004;background:radial-gradient(circle,#faff8d 0 16%,#08131655 18% 27%,#07141030 30%)}
+.wc-aim-tip{position:absolute;bottom:6.5%;left:50%;transform:translateX(-50%);color:#fff;padding:9px 17px;background:#071827bb;border-radius:7px;font-size:13px;white-space:nowrap}
+.wc-overlay[data-defending=true] .wc-act-switch{display:none}
+.wc-overlay .wc-pressed:not(.wc-stick-area){background:#529eb4dc!important;box-shadow:0 0 0 4px #d9fffb5e,inset 0 0 12px #092e4252}
+
+.wc-overlay[data-owned=true] .wc-act-switch,.wc-overlay[data-restart]:not([data-restart=""]) .wc-act-switch{display:none}
+.wc-overlay[data-restart=penalty][data-defending=false] .wc-act:not(.wc-act-shoot){display:none}
+.wc-overlay[data-restart=penalty][data-defending=false] .wc-act-shoot{width:36%;top:24%;right:7%}
+.wc-overlay[data-restart=free] :is(.wc-act-sprint,.wc-act-skill){display:none}

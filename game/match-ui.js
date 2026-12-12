@@ -3,11 +3,24 @@
  class MatchUI{
   constructor(){
    this.root=document.createElement('div');this.root.className='wc-broadcast';this.root.hidden=true;
-   this.root.innerHTML='<div class="wc-match-bug"><span>WORLD CUP</span><b>2027</b></div><canvas class="wc-radar" width="340" height="220" aria-label="球场雷达"></canvas><div class="wc-fixture"><small>友谊赛</small><strong></strong><span>11 对 11</span></div><div class="wc-power-meter" hidden><span>射门力度</span><div><i></i></div></div>';
-   document.body.append(this.root);this.map=this.root.querySelector('canvas');this.ctx=this.map.getContext('2d');this.power=this.root.querySelector('.wc-power-meter');this.counter=0;
+   this.marker=new THREE.Vector3();
+   this.root.innerHTML='<div class="wc-reticle" hidden></div><div class="wc-aim-tip" hidden>摇杆选落点　按住射门蓄力</div><div class="wc-match-bug"><span>WORLD CUP</span><b>2027</b></div><canvas class="wc-radar" width="340" height="220" aria-label="球场雷达"></canvas><div class="wc-fixture"><small>友谊赛</small><strong></strong><span>11 对 11</span></div><div class="wc-power-meter" hidden><span>射门力度</span><div><i></i></div></div>';
+   document.body.append(this.root);
+   this.target=this.root.querySelector('.wc-reticle');this.hint=this.root.querySelector('.wc-aim-tip');
+   this.map=this.root.querySelector('canvas');this.ctx=this.map.getContext('2d');this.power=this.root.querySelector('.wc-power-meter');this.counter=0;
   }
   show(flag){this.root.hidden=!flag;if(!flag)this.power.hidden=true;}
   begin(home,away,mode){this.root.querySelector('.wc-fixture strong').textContent=home.name+'  —  '+away.name;this.intro=mode==='match'?2.1:0;this.show(true);}
+  aim(sim,pitch,view){
+   const visible=sim.setPiece&&view==='deadBall';
+   this.target.hidden=this.hint.hidden=!visible;
+   this.root.dataset.setPiece=String(view==='deadBall');
+   if(!visible)return;
+   const point=sim.placement(sim.input);
+   this.marker.set(52.5*sim.attackDir(),point.y,point.z).project(pitch.camera);
+   this.target.style.left=(50+50*this.marker.x)+'%';
+   this.target.style.top=(50-50*this.marker.y)+'%';
+  }
   update(sim,dt){
    if(this.root.hidden)return;this.root.dataset.cinematic=['goal','replay'].includes(sim.phase)?'on':'off';
    this.intro=Math.max(0,this.intro-dt);this.root.querySelector('.wc-fixture').hidden=this.intro===0||this.root.dataset.cinematic==='on';

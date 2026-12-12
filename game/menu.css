@@ -91,7 +91,6 @@ body{-webkit-touch-callout:none}
 .wc-roster-select{display:flex;align-items:center;gap:10px;font-size:13px}
 .wc-carddetail{display:grid;grid-template-columns:minmax(160px,240px) minmax(0,1fr);gap:clamp(18px,4vw,70px);align-items:center;max-width:820px;margin:auto}
 .wc-carddetail .wc-playercard{width:100%;pointer-events:none}
-.wc-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px}.wc-stat{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:12px}.wc-stat i{grid-column:1/-1;height:3px;background:#405044}.wc-stat i:before{content:"";display:block;width:var(--val);height:100%;background:var(--acid)}
 .wc-settings{max-width:960px}.wc-settingrow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-top:1px solid var(--rule)}
 .wc-settingrow b,.wc-settingrow small{display:block}.wc-settingrow small{color:var(--quiet);font-size:12px;margin-top:5px}
 #menu .wc-screenveil{height:100%;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top right,#314b3488,transparent 70%),#0e1813df;overflow:auto}
@@ -113,3 +112,18 @@ body{-webkit-touch-callout:none}
 #menu .wc-tile{background:linear-gradient(115deg,#b9def1,#7eafca);color:#102d45;border-color:#cde7f8}.wc-tile.free{background:linear-gradient(115deg,#1b334d,#112236)!important;color:#eff7ff!important;border-color:#385b7a!important}
 #menu .wc-option{background:#182d44;border-color:#354c66}#menu .wc-option.on{background:#73cfff;color:#102539}.wc-modal{background:#101f32ed;border-color:#466783}.wc-modal h1{font-weight:750}.wc-audio-settings{margin-top:24px;max-width:700px}.wc-audio-settings h2{font-size:20px}.wc-audio-settings label{display:grid;grid-template-columns:125px 1fr 50px;align-items:center;gap:18px;padding:12px 0;border-bottom:1px solid #34485e;font-size:13px}.wc-audio-settings input{width:100%;accent-color:#6dceff}.wc-audio-settings output{text-align:right;color:#b2cee6}
 .wc-club{background:linear-gradient(115deg,var(--teamTint),#14273b)}.wc-heading .wc-kicker{color:#7ad1ff}.wc-playercard{border-color:#698aa7!important}.wc-cardcopy{background:linear-gradient(0deg,#0a1425 6%,#0a1425e3 62%,transparent)}
+
+#menu .wc-report{max-width:min(690px,93vw);padding:clamp(20px,3vh,38px) clamp(24px,4vw,50px);border-radius:14px;background:linear-gradient(140deg,#142d43fa,#091625fb 75%);box-shadow:0 30px 90px #0309106b}
+#menu .wc-report .wc-kicker{color:#8cd9fa;letter-spacing:.17em;font-size:11px}
+#menu .wc-report h1{font-size:clamp(25px,3.5vh,36px);margin:6px 0 12px}
+#menu .wc-report .wc-score{border-color:#a8cded30;background:none;padding:10px 0 13px;justify-content:space-evenly;align-items:center;font-weight:700;gap:9px}
+#menu .wc-report .wc-score strong{font:800 40px/1.2 var(--body);font-variant-numeric:tabular-nums}
+.wc-stat-list{margin:15px 0 22px}
+.wc-stat{display:grid;grid-template-columns:45px 1fr 98px 1fr 45px;gap:9px;align-items:center;font:600 14px/1.15 var(--body);min-height:clamp(23px,3.65vh,33px);font-variant-numeric:tabular-nums}
+.wc-stat span{font-size:13px;color:#c0d0db;text-align:center}
+.wc-stat i{height:5px;border-radius:2px;background:linear-gradient(to left,#83d6f8 var(--value),#ffffff14 var(--value))}
+.wc-stat i:last-of-type{background:linear-gradient(to right,#ff9d76 var(--value),#ffffff14 var(--value))}
+.wc-stat b:last-child{text-align:right}
+.wc-goals{display:flex;flex-wrap:wrap;gap:5px 12px;font-size:12px;padding-bottom:10px;border-bottom:1px solid #a8cded30;max-height:68px;overflow:auto}
+.wc-goal-event.home{color:#90dbfd}.wc-goal-event.away{color:#ffad8b}
+#menu .wc-report .wc-actions{gap:8px}#menu .wc-report .wc-actions button{border-radius:6px;flex:1;white-space:nowrap;padding:10px 14px}

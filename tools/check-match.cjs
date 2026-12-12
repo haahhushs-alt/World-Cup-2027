@@ -62,3 +62,79 @@ block.takeBall(block.players[9]);block.action('pass',.65,{x:1,z:0});
 for(let i=0;i<120 && block.ball.owner===null;i++)block.update(1/60,still);
 assert.equal(block.ball.owner,14);
 console.log('63 pass scenarios, one-touch aim, interception and penalty replay cycle passed.');
+
+// Manual directional selection should survive the next defensive planning tick.
+const defence = new WC.Sim({random:()=>.5});
+defence.phase='live';
+defence.restart=null;
+defence.takeBall(defence.players[20]);
+defence.chooseControl(defence.players[5]);
+defence.put(defence.selected,-16,0);
+defence.put(defence.players[7],-16,6);
+defence.put(defence.players[20],-14,5);
+assert.ok(defence.action('directionalSwitch',0,{x:0,z:1}));
+assert.equal(defence.controlled,7);
+defence.update(1/60,{...still,jockey:true,press:true});
+assert.equal(defence.controlled,7);
+assert.ok(defence.selected.jockey);
+assert.ok(defence.helper && defence.helper.id!==7);
+defence.update(1/60,still);
+assert.equal(defence.helper,null);
+assert.equal(defence.selected.jockey,false);
+
+// The same screen-relative corner must be reachable after the half-time change of ends.
+for(const half of [1,2]){
+  const sim=new WC.Sim({random:()=>.5});
+  sim.half=half;
+  sim.setRestart('penalty',0,0,0);
+  const d=sim.attackDir();
+  const aim={x:.3*d,z:.82*d};
+  assert.equal(sim.action('pass'),false);
+  assert.ok(sim.setPiece);
+  sim.action('shoot',.75,aim);
+  assert.ok(sim.ball.vz*d>0);
+  assert.ok(sim.ball.vx*d>0);
+  assert.ok(sim.placement(aim).y>1.18);
+}
+
+function keeperDrill(pace,offset,kind){
+  const sim=new WC.Sim({random:()=>.02});
+  sim.phase='live';
+  sim.restart=null;
+  const keeper=sim.players[11];
+  sim.put(keeper,51.4,0);
+  Object.assign(sim.ball,{x:50.6,y:.8,z:offset,vx:pace,vy:0,vz:0});
+  sim.lastTouch=9;
+  sim.kickData={shot:kind==='shoot',threat:true,team:0,kicker:9,age:.45,kind};
+  sim.freeBall(.01);
+  return sim;
+}
+const caught=keeperDrill(22,0,'shoot');
+assert.equal(caught.ball.owner,11);
+assert.equal(caught.stats.saves[1],1);
+const parried=keeperDrill(38,.21,'shoot');
+assert.equal(parried.ball.owner,null);
+assert.ok(parried.ball.vx<0);
+assert.equal(parried.lastTouch,11);
+assert.equal(parried.stats.saves[1],1);
+const swept=keeperDrill(18,0,'through');
+assert.equal(swept.ball.owner,11);
+assert.equal(swept.stats.saves[1],0);
+console.log('Defensive selection, containment, second defender, shot direction, catch and rebound passed.');
+
+// The keeper narrows the angle and can claim an exposed touch instead of
+// letting an attacker run the ball through the goalmouth.
+const breakaway=new WC.Sim({random:()=>.5});
+breakaway.phase='live';breakaway.restart=null;
+const gk=breakaway.players[11],striker=breakaway.players[9];
+breakaway.put(striker,42,6);breakaway.takeBall(striker);
+breakaway.put(gk,51.2,0);
+for(let i=0;i<75;i++)breakaway.keepGoal(gk,1/60);
+assert.ok(gk.z>0 && gk.z<1.6);
+breakaway.put(striker,49,1);breakaway.takeBall(striker);
+breakaway.put(gk,breakaway.ball.x+.6,breakaway.ball.z);
+breakaway.keepGoal(gk,1/60);
+assert.equal(breakaway.ball.owner,gk.id);
+assert.equal(gk.anim,'catch');
+assert.equal(breakaway.stats.saves[1],0);
+console.log('Keeper angle and breakaway collection passed.');

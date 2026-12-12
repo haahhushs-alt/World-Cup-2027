@@ -266,7 +266,7 @@
     ctx.fillStyle='#fafffc';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,258,49,width-37);
     const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
     const sprite=new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
-    sprite.scale.set(2.6,.49,1);sprite.position.set(0,2.33,0);sprite.renderOrder=12;
+    sprite.scale.set(3.75,.704,1);sprite.position.set(0,2.48,0);sprite.renderOrder=12;
     return sprite;
   }
   const ringMat=new T.MeshBasicMaterial({color:0x63f0be,side:T.DoubleSide,transparent:true,opacity:.96,depthWrite:false,toneMapped:false});
@@ -320,10 +320,10 @@
         const base=.144+Math.max(front,0)*.042 + Math.min(front,0)*.062 + Math.sin(a*3+.8)*.007+Math.sin(a*21)*.002;
         const f=r/(hairRows-1), angle=f*Math.PI/2;
         const volume=cut===1?.038:cut===2?.027:cut===3?.012:.009;
-        const y=base+Math.sin(angle)*(.249+volume-base)+(cut===1?Math.sin(a)*.018*(1-f):0);
+        const y=base+Math.sin(angle)*(.263+volume-base)+(cut===1?Math.sin(a)*.009*(1-f):0);
         const ridge=Math.cos(18*a+f*(cut===1?3.5:1.8))*(cut===5?.001:.0027);
-        const scale=Math.max(.018, Math.cos(angle));
-        g.vertex(head,Math.sin(a)*(faceWidth+.010+ridge)*scale+Math.sin(angle)*(cut===1?.023:0),y+ridge*f,Math.cos(a)*(.119+ridge)*scale-.004,white,
+        const scale=Math.sqrt(Math.max(0,1-Math.max(0,(y-.168)/(.095+volume))**2));
+        g.vertex(head,Math.sin(a)*(faceWidth+.010+ridge)*scale+Math.sin(angle)*(cut===1?.009:0),y+ridge*f,Math.cos(a)*(.121+ridge)*scale-.004,white,
           [(513+510*s/segments)/1024,1-(254-f*252)/512]);
       }
       for(let r=1;r<hairRows;r++)for(let s=0;s<segments;s++){
@@ -358,7 +358,7 @@
         g.loft(thigh,[[-.39,.053,.05,sign*.008,.009],[-.314,.069,.069,sign*.008,.008],[-.22,.082,.087,sign*.006],[-.098,.087,.096],[0,.081,.083]],skin,14);
         g.loft(thigh,[[-.203,.083,.088,sign*.005,.001],[-.175,.091,.098,sign*.005,.001],[-.066,.096,.102],[-.009,.092,.102],[.035,.081,.086]],shorts,14);
         g.loft(thigh,[[-.204,.084,.089,sign*.005,.001],[-.193,.086,.094,sign*.005,.001]],mix(shorts,trim,.47));
-        g.loft(shin,[[-.385,.033,.037,0,-.003],[-.32,.04,.048,0,-.013],[-.188,.053,.064,0,-.018],[-.112,.061,.07,0,-.015],[-.037,.052,.054,0,.003],[.019,.05,.053,0,.004]],skin,14);
+        g.loft(shin,[[-.104,.055,.062,0,-.012],[-.037,.052,.054,0,.003],[.019,.05,.053,0,.004]],skin,14);
         const sock=keeper?kit:team?mix(kit,white,.68):kit;
         g.loft(shin,[[-.397,.034,.04],[-.307,.041,.052,0,-.011],[-.175,.058,.069,0,-.017],[-.118,.063,.073,0,-.014],[-.085,.059,.064,0,-.01]],sock,14);
         g.loft(shin,[[-.116,.064,.073,0,-.014],[-.109,.064,.073,0,-.014]],trim);
@@ -422,11 +422,22 @@
       if(Number.isFinite(state.stride))this.cycle=state.stride;
       else this.cycle+=dt*(4.8+Math.min(sp,10)*1.09);
       const stride=Math.sin(this.cycle), bounce=(1-Math.abs(stride))*.034*run;
-      const diveAmount=dive?Math.sin(clamp((state.animTime??.3)/.8,0,1)*Math.PI):0;
-      this.hips.position.y=.859+bounce-.047*run+idle*.003*(1-run)-(tackle?.19:0);
-      this.hips.rotation.set(.05*run, stride*.074*run,diveAmount*1.28);
-      this.chest.rotation.set(.035+run*.13-(celebrate?.15:0),-stride*.13*run+(skill?.34*Math.sin(10*t):0),-stride*.036*run+(state.lean||0));
+      const diveTime=.76-state.animTime;
+      const diveAmount=dive?Math.min(1,Math.max(0,diveTime/.18),Math.max(0,state.animTime/.31)):0;
+      const wall=action==='wall',catching=action==='catch';
+      const jump=wall?.34*Math.sin(Math.PI*state.animTime/.62):0;
+      const guard=state.jockey||this.keeper&&!dive&&!catching&&!kickFlag&&!celebrate;
+      this.body.position.y+=jump;
+      if(dive)this.body.position.y+=diveAmount*clamp((state.diveHeight-1.13)*.58,-.51,.44);
+      this.hips.position.y=.859+bounce-.047*run+idle*.003*(1-run)-(tackle?.19:guard?.085:0);
+      this.hips.rotation.set(.05*run, stride*.074*run,diveAmount*(state.diveSide||1)*1.32);
+      this.chest.rotation.set(.035+run*.13-(celebrate?.15:0),-stride*.13*run+(skill?.32*(state.skillSide||1)*Math.sin(state.animTime*14):0),-stride*.036*run+(state.lean||0));
       this.head.rotation.set(-this.chest.rotation.x*.7,-this.chest.rotation.y*.85+Math.sin(t*1.7)*.055,0);
+      if(guard)this.chest.rotation.x+=.12;
+      if(state.ready){
+        this.chest.rotation.x+=.125;this.head.rotation.x-=.06;
+        this.hips.rotation.y-=.12;this.chest.rotation.y+=.19;
+      }
       for (const limb of this.limbs) {
         const {sign,arm,fore,thigh,shin,foot}=limb;
         const wave=sign*stride,swing=Math.max(0,sign*Math.cos(this.cycle));
@@ -443,8 +454,29 @@
           arm.rotation.z+=sign*(1-k)*(drive?.58:.29);
         }
         if(tackle) {thigh.rotation.x=sign===1?-1.16:-.42;shin.rotation.x=sign===1?.11:1.22;arm.rotation.z=sign*.55;}
-        if(skill) {thigh.rotation.z+=sign*.16*Math.sin(12*t);thigh.rotation.x-=Math.max(0,wave)*.33;}
-        if(dive) {arm.rotation.z=sign*(1.2+diveAmount*.8);fore.rotation.x=-.23;thigh.rotation.x=sign*.4;}
+        if(skill){
+          const phase=1-clamp(state.animTime/.42,0,1);
+          const sweep=Math.sin(phase*Math.PI);
+          if(sign===state.skillSide){
+            thigh.rotation.z+=sweep*(state.skillKind==='stepover'?.52:.26);
+            thigh.rotation.x-=sweep*.47;
+            shin.rotation.x+=sweep*.35;
+          }
+          arm.rotation.z+=sign*.26*sweep;
+        }
+        if(state.ready){
+          thigh.rotation.x+=sign*.19;thigh.rotation.z+=sign*.102;
+          arm.rotation.x-=sign*.25;arm.rotation.z+=sign*.17;fore.rotation.x-=.24;
+        }
+        if(guard){
+          thigh.rotation.z=sign*.22;arm.rotation.z=sign*.48;fore.rotation.x=-.64;
+        }
+        if(dive){
+          arm.rotation.z=sign*(1.5+diveAmount*1.37);fore.rotation.x=-.22;
+          thigh.rotation.x=sign*.29;shin.rotation.x=.27;arm.rotation.x=-.18;
+        }
+        if(wall){arm.rotation.z=sign*.06;fore.rotation.x=-.96;fore.rotation.z=-sign*.53;}
+        if(catching){arm.rotation.x=-.84;fore.rotation.x=-1.48;fore.rotation.z=-sign*.6;}
         if(throwing){arm.rotation.x=-2.62;arm.rotation.z=sign*.15;fore.rotation.x=-.86;}
         if(celebrate) {
           const strong=sign===(this.number%2?1:-1),pump=.5+.5*Math.sin(t*5.4);

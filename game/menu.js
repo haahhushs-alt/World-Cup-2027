@@ -17,11 +17,40 @@ if(p==='home')body='<div class="wc-home"><section class="wc-hero"><div class="wc
 if(p==='setup')body=title('FIXTURE','赛前设置')+'<div class="wc-duel">'+setupClub(teams[home],'主队')+'<b class="wc-versus">VS</b>'+setupClub(teams[away],'客队')+'</div><div class="wc-configs"><div class="wc-config"><h3>电脑难度</h3>'+options(['简单','标准','困难','大师'].map((n,i)=>[i,n]),difficulty,'diff')+'</div><div class="wc-config"><h3>开场战术</h3>'+options([['defend','防守'],['balanced','平衡'],['attack','进攻']],tactic,'style')+'</div></div>'+btn('match','进入球场　↗');
 if(p==='roster')body=title('SQUAD / XI','首发阵容')+btn('rosterNext',teams[roster].name+'　›','wc-soft')+'<div class="wc-gallery">'+teams[roster].players.map((_,i)=>card(i)).join('')+'</div>';
 if(p==='detail')body=title('PLAYER DOSSIER','球员档案')+'<div class="wc-carddetail">'+card(selected)+'<div><p>'+teams[roster].name+' · '+positions[selected]+'</p><h1>'+teams[roster].players[selected]+'</h1>'+btn('importArt','更换卡面')+'　'+btn('roster','返回阵容','wc-soft')+'</div></div>';
-if(p==='settings')body=title('CONTROLS','操作设置')+'<div class="wc-settingrow"><div><b>手柄键位</b><small>进攻、防守及摇杆灵敏度</small></div>'+btn('bindings','自定义键位')+'</div><div class="wc-settingrow"><div><b>触屏手势</b><small>轻点执行基础动作，在按钮上滑动切换脚法。</small></div></div><div class="wc-description">射门　↑ 挑射　↓ 弧线球　← 假射　→ 暴力射门<br>传球　↑ 高传　↓ 传后跑位　← 大力射门　→ 半高球<br>直塞　↑ 高球直塞　← 大力直塞<br>花式　↑ 踩单车　↓ 回拉　← → 变向</div>';
+if(p==='settings')body=title('CONTROLS','操作设置')+'<div class="wc-settingrow"><div><b>手柄键位</b><small>进攻、防守及摇杆灵敏度</small></div>'+btn('bindings','自定义键位')+'</div><div class="wc-settingrow"><div><b>触屏手势</b><small>轻点执行基础动作，在按钮上滑动切换脚法。</small></div></div><div class="wc-description">射门　↑ 挑射　↓ 弧线球　← 假射　→ 暴力射门<br>传球　↑ 高传　↓ 传后跑位　← 大力射门　→ 半高球<br>直塞　↑ 高球直塞　← 大力直塞<br>花式　↑ 踩单车　↓ 回拉　← → 变向<br>防守　按住跟防封堵路线，按住协防呼叫队友，朝目标滑动切换键定向切人。<br>定位球　主罚视角下用摇杆选择落点，按住射门蓄力，松开出脚。</div>';
 if(p==='settings')body+='<div class="wc-audio-settings"><h2>声音</h2>'+Object.entries({master:'总音量',crowd:'观众与助威',effects:'比赛音效',music:'菜单音乐'}).map(([k,n])=>'<label><span>'+n+'</span><input aria-label="'+n+'" type="range" min="0" max="1" step=".01" data-volume="'+k+'" value="'+WC.sound.settings[k]+'"><output>'+Math.round(WC.sound.settings[k]*100)+'%</output></label>').join('')+'</div>';
 root.innerHTML='<div class="wc-frame"><header class="wc-top"><div class="wc-wordmark"><img src="art/appicon.jpg" width="36" style="border-radius:8px"><div>WORLD CUP<small>2027 EDITION</small></div></div><nav class="wc-topnav">'+nav.map(([a,n])=>btn(a,n,'wc-navbtn '+(p===a?'current':''))).join('')+'</nav><span class="wc-sys"><i class="wc-dot"></i>离线</span></header><section class="wc-body '+(p==='home'?'':'wc-page')+'">'+body+'</section></div>';}
-function modal(p,sim){paused=true;page=p;root.hidden=false;root.className='wc-overlay';const end=p==='end',half=p==='half';
-root.innerHTML='<div class="wc-screenveil"><section class="wc-modal"><div class="wc-kicker">'+(end?'FULL TIME':half?'HALF TIME':'MATCHDAY')+'</div><h1>'+(end?'终场比分':half?'中场休息':'比赛暂停')+'</h1><div class="wc-score">'+teams[home].name+'<strong>'+sim.score.join(' : ')+'</strong>'+teams[away].name+'</div><div class="wc-actions">'+(end?'':btn('resume',half?'开始下半场':'继续比赛'))+(sim.mode==='match'&&!end?btn('subs','换人','wc-soft'):'')+btn('audioSettings','声音','wc-soft')+btn('bindings','手柄键位','wc-soft')+btn('leave','回主菜单','wc-soft')+'</div></section></div>';}
+function matchReport(sim){
+  const {stats,possession}=sim,total=possession[0]+possession[1];
+  const share=total?Math.round(100*possession[0]/total):50;
+  const accuracy=stats.passes.map((count,i)=>count?Math.round(100*stats.completed[i]/count):0);
+  const rows=[
+    ['控球率',[share,100-share],'%'],['射门',stats.shots],['扑救',stats.saves],
+    ['传球',stats.passes],['传球成功率',accuracy,'%'],['抢断成功',stats.tackles],
+    ['角球',stats.corners],['越位',stats.offsides],['犯规',stats.fouls],
+  ];
+  const goals=sim.goals.map(({minute,name,team,own})=>
+    '<span class="wc-goal-event '+(team?'away':'home')+'">'+minute+'′ '+name+(own?'（乌龙）':'')+'</span>').join('');
+  const details=rows.map(([label,[left,right],unit=''])=>{
+    const scale=Math.max(1,left,right);
+    return '<div class="wc-stat"><b>'+left+unit+'</b><i style="--value:'+100*left/scale+'%"></i><span>'+label+
+      '</span><i style="--value:'+100*right/scale+'%"></i><b>'+right+unit+'</b></div>';
+  }).join('');
+  return (goals?'<div class="wc-goals">'+goals+'</div>':'')+'<div class="wc-stat-list">'+details+'</div>';
+}
+function modal(p,sim){
+  paused=true;page=p;root.hidden=false;root.className='wc-overlay';
+  const end=p==='end',half=p==='half',match=sim.mode==='match';
+  const title=end?'终场比分':half?'中场休息':'比赛暂停';
+  const score=match?'<div class="wc-score">'+teams[home].name+'<strong>'+sim.score.join(' : ')+'</strong>'+teams[away].name+'</div>'+matchReport(sim):
+    '<div class="wc-score">'+(sim.mode==='penalty'?'点球':'任意球')+'训练<strong>'+sim.practice.goals+' / '+sim.practice.attempts+'</strong>进球 / 尝试</div>';
+  const actions=(end?btn('match','再来一场'):btn('resume',half?'开始下半场':'继续比赛'))+
+    (match&&!end?btn('subs','换人','wc-soft'):'')+(end?'':btn('audioSettings','声音','wc-soft')+btn('bindings','手柄键位','wc-soft'))+
+    btn('leave','回主菜单','wc-soft');
+  root.innerHTML='<div class="wc-screenveil"><section class="wc-modal wc-report"><div class="wc-kicker">'+
+    (end?'FULL TIME':half?'HALF TIME':'MATCHDAY')+'</div><h1>'+title+'</h1>'+score+
+    '<div class="wc-actions">'+actions+'</div></section></div>';
+}
 window.addEventListener('wc-art-ready',()=>{if(page==='roster'||page==='detail')open(page);});
 root.oninput=e=>{const k=e.target.dataset.volume;if(k){WC.sound.setVolume(k,e.target.value);e.target.nextElementSibling.textContent=Math.round(Number(e.target.value)*100)+'%';}};
 root.onclick=async e=>{const k=e.target.closest('[data-do]')?.dataset.do;if(!k)return;

@@ -1,13 +1,40 @@
 # World Cup 2027
 
-iPad 横屏离线足球游戏 · 0.3.0
+iPad 横屏离线足球游戏 · 0.4.0
 
 ## 下载
 
-- [直接下载 v0.3.0 IPA](https://github.com/haahhushs-alt/World-Cup-2027/raw/refs/heads/main/downloads/WorldCup2027-v0.3.0.ipa)
+- [直接下载 v0.4.0 IPA](https://github.com/haahhushs-alt/World-Cup-2027/raw/refs/heads/main/downloads/WorldCup2027-v0.4.0.ipa)
 - [下载同版 ZIP 压缩包](https://github.com/haahhushs-alt/World-Cup-2027/raw/refs/heads/main/downloads/WorldCup2027-download.zip)
 
 请使用 Safari 打开下载链接。IPA 未签名，需要通过自己的签名方式安装到 iPad。
+
+
+若 GitHub App 显示「PK」和乱码，请用 Safari 下载 ZIP，在「文件」中轻点 ZIP 解压，再将 IPA 导入签名工具。
+
+## v0.4.0 更新
+
+[观看点球、进球庆祝和回放](https://raw.githubusercontent.com/haahhushs-alt/World-Cup-2027/main/previews/penalty-v0.4.0.mp4) · 离线引擎测试画面，声音按游戏事件用包内音频混合。
+
+![任意球视角](previews/freekick.jpg)
+
+- **定位球**　点球和前场直接任意球切到主罚球员身后。用左摇杆调整准星的左右和高度，按住射门蓄力，保持瞄准并松开射门。任意球人墙会起跳。
+- **防守**　跟防时球员侧身封堵，拖动摇杆可调整站位。协防可呼叫另一名队友上抢。点按切换选择合适的防守人，也可以指定方向切人。
+- **门将和后卫**　门将根据球路和射门角度移动，近距离可以出击，面对大力射门可能脱手，注意补射。后防线在禁区前收紧，进攻球员遇到封堵会寻找传球机会。
+- **画面**　更新了看台、草地、发际线、球袜与护腿细节，调整跟防、出击、扑救和花式动作。
+- **比赛报告**　暂停、中场和终场可查看进球时间、进球球员与九项技术统计，终场可选「再来一场」。
+
+| 防守操作 | 触屏 | 默认手柄 |
+| --- | --- | --- |
+| 跟防 | 按住跟防 | LT |
+| 协防 | 按住协防 | RB |
+| 切换球员 | 点切换或向目标方向滑动 | A 或拨动右摇杆 |
+| 抢断 | 点抢断 | B |
+| 冲刺 | 按住冲刺 | RT |
+
+从主菜单或暂停页进入「手柄键位」，可以分别设置进攻与防守。黑武士 3 Pro 需先由 iPadOS 识别为兼容的扩展手柄。
+
+![防守触控布局](previews/defense.jpg)
 
 ## v0.3.0 更新
 
@@ -44,8 +71,9 @@ iPad 横屏离线足球游戏 · 0.3.0
 - `ios/` 包含 WKWebView 原生宿主及 Game Controller 桥接。
 - macOS 安装 Xcode 后运行 `sh ios/scripts/package.sh`，或手动运行 Actions 工作流。
 - `node tools/check-match.cjs` 验证 63 种传接球组合、预输入方向、截球和点球回放。
+- `node tools/check-full-match.cjs` 用固定随机种子跑完四档难度，核对中场、终场与进球统计。
 - `tools/create-audio.py` 生成音频，依赖 Python、NumPy、SciPy 和 ffmpeg。
 
-已验证模拟全场比赛、进球回放、滑动手势、改键、音频解码、音量保存以及静音。IPA 的 arm64 架构、版本号、未签名状态与资源完整性已核对。
+v0.4.0 沿用 v0.3.0 的未签名原生宿主，更新游戏资源与版本信息。解包后在断网 Chromium 环境验证了定位球、回放和模拟手柄输入。已验证模拟全场比赛、进球回放、滑动手势、改键、音频解码、音量保存以及静音。IPA 的 arm64 架构、版本号、未签名状态与资源完整性已核对。
 
 当前为独立足球游戏原型，人物与动作质量仍有提升空间。iPadOS 26.0.1 与黑武士3 Pro 的实际安装和连接尚待真机测试，规则覆盖主要判罚。

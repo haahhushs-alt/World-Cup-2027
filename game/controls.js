@@ -6,7 +6,7 @@
     shoot:'射门', chip:'挑射', curve:'弧线球', fake:'假射', power:'暴力射门',
     pass:'短传', highPass:'高传', halfPass:'半高球', oneTwo:'传球后跑位',
     through:'直塞', powerThrough:'大力直塞', loftThrough:'高球直塞',
-    sprint:'冲刺', tackle:'断球', switch:'切换球员', skill:'花式',
+    sprint:'冲刺', tackle:'断球', jockey:'跟防',press:'协防', switch:'切换球员', skill:'花式',
     skillLeft:'向左变向', skillRight:'向右变向', stepover:'踩单车', pullback:'回拉',
     camera:'切换视角', tactic:'切换战术', pause:'暂停'
   };
@@ -14,7 +14,7 @@
   const labels = ['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','↑','↓','←','→','Xbox'];
   const defaults = {
     attack:{pass:'0',shoot:'1',highPass:'2',through:'3',switch:'4',skill:'5',sprint:'7',chip:'6+1',curve:'6+2',oneTwo:'6+0',loftThrough:'6+3',power:'6+7',fake:'10',halfPass:'12',powerThrough:'13',camera:'8',tactic:'15',pause:'9'},
-    defend:{tackle:'1',switch:'0',sprint:'7',camera:'8',tactic:'15',pause:'9'}
+    defend:{tackle:'1',switch:'0',sprint:'7',press:'5',jockey:'6',camera:'8',tactic:'15',pause:'9'}
   };
   const settingsDefault = () => ({attack:{...defaults.attack},defend:{...defaults.defend},deadzone:.14,sensitivity:1});
   const gestures = {
@@ -46,6 +46,9 @@
       if (saved) {
         for(const k of ['attack','defend']) if(saved[k] && typeof saved[k]==='object') {
           for(const action of Object.keys(s[k])) if(typeof saved[k][action]==='string') s[k][action]=saved[k][action];
+        }
+        for(const action of ['press','jockey']){
+          if(saved.defend && !(action in saved.defend) && Object.keys(saved.defend).some(k=>saved.defend[k]===s.defend[action]))s.defend[action]='';
         }
         s.deadzone=clamp(Number(saved.deadzone)||0,0,.45);
         s.sensitivity=clamp(Number(saved.sensitivity)||1,.5,1.5);
@@ -132,7 +135,9 @@
         this.pressMethod('touch');
         const el=e.target.closest('[data-touch],.wc-stick,.wc-stick-area');
         if(!el)return;
-        const action=el.dataset.touch || 'stick';
+        const button=el.dataset.touch || 'stick';
+        const defense={shoot:'tackle',pass:'switch',through:'press',skill:'jockey'};
+        const action=this.profile()==='defend'?(defense[button]||button):button;
         if(action==='stick' && [...this.fingers.values()].some(f=>f.action==='stick'))return;
         e.preventDefault(); el.setPointerCapture?.(e.pointerId);
         const f={el,action,started:performance.now(),x:e.clientX,y:e.clientY,dir:'',radius:el.offsetWidth};
@@ -147,7 +152,7 @@
           }
           this.moveStick(e,zone);
         }
-        if(action==='sprint')this.dispatch('sprint');
+        if(action==='sprint'||action==='tackle')this.dispatch(action);
       });
       pointer('pointermove',e=>{
         const f=this.fingers.get(e.pointerId);if(!f)return;
@@ -169,7 +174,14 @@
         if(![...this.fingers.values()].some(v=>v.el===f.el))f.el.classList.remove('wc-pressed');
         tip.classList.remove('wc-on');
         if(f.action==='stick'){this.resetStick();return;}
-        if(cancelled || f.action==='sprint') return;
+        if(cancelled||['sprint','tackle','press','jockey'].includes(f.action))return;
+        if(f.action==='switch'){
+          const x=e.clientX-f.x,y=e.clientY-f.y;
+          if(f.dir)this.cb.direction?.(x,y);
+          else this.dispatch('switch');
+          return;
+        }
+        if(this.profile()==='defend')return;
         const act=f.dir ? gestures[f.action]?.[f.dir] : f.action;
         if(act){this.dispatch(act,shots.has(act)?shotPower(f.started):.65);if(f.dir)this.notify(names[act],800);}
       };
@@ -192,7 +204,7 @@
       this.fingers.forEach(f=>f.el.classList.remove('wc-pressed'));this.fingers.clear();
       this.resetStick();this.refs['swipe-preview'].classList.remove('wc-on');
     }
-    clearInput(){this.resetTouches();this.keys.clear();this.heldSprint=false;this.padShot=null;}
+    clearInput(){this.resetTouches();this.keys.clear();this.heldSprint=false;this.heldPress=false;this.heldJockey=false;this.padShot=null;}
     charging(){
       const hold=this.padShot||[...this.fingers.values()].find(f=>f.action==='shoot'&&f.dir!=='left');
       return hold?clamp((performance.now()-hold.started)/760,0,1):null;
@@ -203,7 +215,7 @@
         return;
       }
       if(!this.visible || e.target.matches('input, textarea'))return;
-      const action=keyMap[e.code],move=['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight'].includes(e.code);
+      const action=keyMap[e.code],move=['KeyQ','KeyE'].includes(e.code)||['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight'].includes(e.code);
       if (!action&&!move) return;
       e.preventDefault();
       if(down){this.keys.add(e.code);this.pressMethod('keyboard');if(!e.repeat&&action)this.dispatch(action);}
@@ -245,7 +257,10 @@
         const n=Math.max(1,Math.hypot(x,y));x/=n;y/=n;
       }
       const sprint=[...this.fingers.values()].some(f=>f.action==='sprint')||(this.method==='pad' && this.heldSprint)||this.keys.has('ShiftLeft')||this.keys.has('ShiftRight');
-      return {x,y,sprint};
+      const held=action=>[...this.fingers.values()].some(f=>f.action===action);
+      const press=held('press')||(this.method==='pad'&&this.heldPress)||this.keys.has('KeyE');
+      const jockey=held('jockey')||(this.method==='pad'&&this.heldJockey)||this.keys.has('KeyQ');
+      return {x,y,sprint,press,jockey};
     }
     readPad(pad,isNative) {
       if(!pad || pad.connected===false){
@@ -292,6 +307,8 @@
       const profile=this.profile(),mapping=this.settings[profile];
       const chord=values['6']>.5;
       this.heldSprint=this.bindingHeld(mapping.sprint,values,mapping,chord);
+      this.heldJockey=this.bindingHeld(mapping.jockey,values,mapping,chord);
+      this.heldPress=this.bindingHeld(mapping.press,values,mapping,chord);
       if(this.padShot){
         const held=this.padShot;
         if(profile!=='attack'||this.sim?.controlled!==held.player||held.restart!==this.sim?.restartSerial||
@@ -305,7 +322,7 @@
         if(key==='6' && Object.values(mapping).some(b=>b.startsWith('6+')))continue;
         let act=Object.keys(mapping).find(a=>chord && mapping[a]==='6+'+key);
         if(!act) act=Object.keys(mapping).find(a=>mapping[a]===key);
-        if(!act)continue;
+        if(!act||act==='press'||act==='jockey')continue;
         if(act==='sprint')this.dispatch('sprint');
         else if((this.sim?.phase==='goal'||this.sim?.phase==='replay') && key==='0')this.dispatch('skip');
         else if(shots.has(act)&&profile==='attack')this.padShot={action:act,key,started:now,player:this.sim?.controlled,restart:this.sim?.restartSerial};
@@ -313,14 +330,15 @@
       }
       if(releasedLT && !this.usedChord) {
         const act=Object.keys(mapping).find(a=>mapping[a]==='6');
-        if(act && act!=='sprint')this.dispatch(act);
+        if(act&&!['sprint','press','jockey'].includes(act))this.dispatch(act);
       }
       if(chord && edges.some(k=>k!=='6'))this.usedChord=true;
       if(!chord)this.usedChord=false;
       const rx=axes[2]||0,ry=axes[3]||0,r=Math.hypot(rx,ry);
       if(r>.78 && !this.stickFlick) {
         this.stickFlick=true;
-        this.dispatch(Math.abs(rx)>Math.abs(ry)?(rx<0?'skillLeft':'skillRight'):(ry<0?'stepover':'pullback'));
+        if(profile==='defend')this.cb.direction?.(rx,ry);
+        else this.dispatch(Math.abs(rx)>Math.abs(ry)?(rx<0?'skillLeft':'skillRight'):(ry<0?'stepover':'pullback'));
       }else if(r<.38)this.stickFlick=false;
     }
     bindingHeld(binding,values,map,lt) {
@@ -352,6 +370,11 @@
       if(p){set(tag.firstElementChild,String(p.number||''));set(tag.lastElementChild,p.name||'');}
       set(this.$('[data-touch="sprint"] b'),this.playerOwnsBall()?'冲刺':'冲刺 / 断球');
       const defending=this.profile()==='defend';
+      set(this.$('[data-touch="through"] b'),defending?'协防':'直塞');
+      set(this.$('[data-touch="skill"] b'),defending?'跟防':'花式');
+      this.root.dataset.defending=String(defending);
+      this.root.dataset.restart=sim.restart?.type||'';
+      this.root.dataset.owned=String(this.playerOwnsBall());
       set(this.$('[data-touch="shoot"] b'),defending?'抢断':'射门');
       set(this.$('[data-touch="pass"] b'),defending?'切换':'传球');
       const phase=sim.phase;
@@ -360,9 +383,9 @@
       const key=label?phase:'';
       if(key!==this.bannerKey){this.bannerKey=key;r.beat.hidden=!label;r.skip.hidden=!label;if(label){set(r.beat.children[0],label[0]);set(r.beat.children[1],phase==='goal'?(sim.scorer?.name||label[1]):label[1]);set(r.beat.children[2],phase==='goal'?'进球　'+r.result.textContent:(sim.scorer?.name||''));}}
       if(this.method==='pad') {
-        const map=this.settings[this.lastProfile],actions=this.lastProfile==='attack'?['pass','shoot','through','sprint']:['switch','tackle','sprint'];
-        set(r['pad-help'],actions.map(a=>boundLabel(map[a])+' '+names[a]).join('    '));
-      } else if(this.method==='keyboard')set(r['pad-help'],'WASD 移动    J 短传    K 射门    I 直塞    Shift 冲刺    Esc 暂停');
+        const map=this.settings[this.lastProfile],actions=sim.restart?.type==='penalty'&&sim.restart.team===0?['shoot','chip','curve']:this.lastProfile==='attack'?['pass','shoot','through','sprint']:['switch','tackle','jockey','press','sprint'];
+        set(r['pad-help'],actions.filter(a=>map[a]).map(a=>boundLabel(map[a])+' '+names[a]).join('    '));
+      } else if(this.method==='keyboard')set(r['pad-help'],defending?'J 切人    K 抢断    Q 跟防    E 协防    Shift 冲刺':'WASD 移动    J 短传    K 射门    I 直塞    Shift 冲刺    Esc 暂停');
     }
     notify(text,ms=1700){
       if(!text)return;const el=this.refs.toast;el.textContent=text;el.classList.add('wc-on');
